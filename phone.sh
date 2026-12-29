@@ -4,8 +4,15 @@ cd "$(dirname "$0")"
 . ./env.sh
 PORT="${PORT:-8000}"
 .venv/bin/python -c "import sherpa_onnx, uvicorn" 2>/dev/null || { echo "Setup hasn't finished. Run this first: bash setup.sh"; exit 1; }
-if ! node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit((a==22&&b>=13)||(a==24&&b>=3)||a>=26?0:1)' 2>/dev/null; then
-  echo "The phone app needs Node 22.13+, 24.3+ or 26+; you have $(node -v 2>/dev/null || echo none). On a Mac: brew install node, then open a new Terminal window."; exit 1
+node_ok() { "$1" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit((a==22&&b>=13)||(a==24&&b>=3)||a>=26?0:1)' 2>/dev/null; }
+if ! node_ok node; then
+  # nvm and similar tools can put an older Node ahead of Homebrew's
+  for d in ${CUTDOWN_NODE_DIRS:-/opt/homebrew/opt/node/bin /usr/local/opt/node/bin}; do
+    if node_ok "$d/node"; then export PATH="$d:$PATH"; break; fi
+  done
+fi
+if ! node_ok node; then
+  echo "The phone app needs Node 22.13+, 24.3+ or 26+; you have $(node -v 2>/dev/null || echo none). On a Mac: brew install node"; exit 1
 fi
 if curl -s -o /dev/null "http://127.0.0.1:$PORT/"; then
   echo "Something is already running on port $PORT. If it's Cutdown, stop it with Ctrl+C in its window, then try again."; exit 1
