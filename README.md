@@ -10,6 +10,14 @@ Needs Python 3.10+ and ffmpeg built with libass (Mac: `brew install python ffmpe
     ./setup.sh   # once; downloads a ~480 MB speech model
     ./run.sh     # then open http://localhost:8000
 
+## Family on the same Wi-Fi
+
+    bash family.sh   # instead of run.sh
+
+Open http://localhost:8000 on this computer. Family scan the QR code there, type their name and use Cutdown in their phone's
+browser, with nothing to install. Each person sees only their own videos; this computer sees everyone's and can remove people.
+`phone.sh` offers the same link.
+
 ## On your phone (iPhone or Android)
 
 Needs Node 22.13+, 24.3+ or 26+ (Mac: `brew install node`) and the free Expo Go app on the phone. The phone and computer must be on the same Wi-Fi.
@@ -18,11 +26,11 @@ Needs Node 22.13+, 24.3+ or 26+ (Mac: `brew install node`) and the free Expo Go 
 
 1. On an iPhone, sign in to Expo Go with the same free Expo account you use when `phone.sh` asks. Android doesn't need this.
 2. Scan the QR code: with the Camera app on iPhone, or from inside Expo Go on Android.
-3. Allow local network access if asked, then enter the 6-digit code shown on the computer. You only do this once.
+3. Allow local network access if asked, then enter the code for your own phone, shown in Terminal. You only do this once.
 
 The phone app is in `mobile/` (Expo, TypeScript). Your computer still does the editing. In phone mode the server listens on
-your network, and every request from another device needs the pairing token. Traffic is not encrypted, so use it on Wi-Fi you trust.
-To unpair all phones, delete `data/phone-token` and restart.
+your network, and every request from another device needs a pairing token. Traffic is not encrypted, so use it on Wi-Fi you trust.
+To unpair your own phone, delete `data/phone-token` and restart.
 
 ## How it works
 

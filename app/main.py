@@ -40,7 +40,16 @@ async def lifespan(_):
 
 
 app = FastAPI(title="Cutdown", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-app.middleware("http")(phone.guard(DATA))
+
+
+def owner_of(pid):
+    try:
+        return load(pid).get("owner")
+    except HTTPException:
+        return None
+
+
+app.middleware("http")(phone.guard(DATA, owner_of))
 app.include_router(phone.add_routes(DATA))
 
 
@@ -148,7 +157,8 @@ async def create(request: Request, name: str = "Recording.webm"):
     except BaseException:
         shutil.rmtree(d, ignore_errors=True)
         raise
-    save({"id": pid, "name": Path(name).stem[:120] or "Untitled", "created": time.time(), "status": "processing",
+    guest = request.state.guest or {}
+    save({"id": pid, "owner": guest.get("id"), "by": guest.get("name"), "name": Path(name).stem[:120] or "Untitled", "created": time.time(), "status": "processing",
           "settings": engine.DEFAULTS, "kept_gaps": [], "export": {"status": "none"}})
     live[pid] = {"step": "Waiting to start", "progress": 0}
     jobs.submit(process, pid)
@@ -156,12 +166,14 @@ async def create(request: Request, name: str = "Recording.webm"):
 
 
 @app.get("/api/projects")
-def index():
-    out = []
+def index(request: Request):
+    guest, out = request.state.guest, []
     for d in DATA.iterdir():
         if (d / "project.json").exists():
             p = load(d.name)
-            out.append({**{k: p.get(k) for k in ("id", "name", "created", "status", "duration", "error")}, "live": live.get(d.name)})
+            if guest and p.get("owner") != guest["id"]:
+                continue
+            out.append({**{k: p.get(k) for k in ("id", "name", "by", "created", "status", "duration", "error")}, "live": live.get(d.name)})
     return sorted(out, key=lambda p: -p["created"])
 
 
@@ -266,6 +278,11 @@ def download(pid: str):
     if not f.exists():
         raise HTTPException(404, "Nothing has been exported yet.")
     return FileResponse(f, filename=load(pid)["name"] + (" - highlight.mp4" if load(pid)["export"].get("clip") else " - cut.mp4"), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/join")
+def join():
+    return FileResponse(media.ROOT / "static" / "join.html")
 
 
 app.mount("/", StaticFiles(directory=media.ROOT / "static", html=True))

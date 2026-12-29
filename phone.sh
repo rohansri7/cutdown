@@ -3,7 +3,7 @@
 cd "$(dirname "$0")"
 . ./env.sh
 PORT="${PORT:-8000}"
-.venv/bin/python -c "import sherpa_onnx, uvicorn" 2>/dev/null || { echo "Setup hasn't finished. Run this first: bash setup.sh"; exit 1; }
+. ./ready.sh
 node_ok() { "$1" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit((a==22&&b>=13)||(a==24&&b>=3)||a>=26?0:1)' 2>/dev/null; }
 if ! node_ok node; then
   # nvm and similar tools can put an older Node ahead of Homebrew's
@@ -13,9 +13,6 @@ if ! node_ok node; then
 fi
 if ! node_ok node; then
   echo "The phone app needs Node 22.13+, 24.3+ or 26+; you have $(node -v 2>/dev/null || echo none). On a Mac: brew install node"; exit 1
-fi
-if curl -s -o /dev/null "http://127.0.0.1:$PORT/"; then
-  echo "Something is already running on port $PORT. If it's Cutdown, stop it with Ctrl+C in its window, then try again."; exit 1
 fi
 if [ ! -d mobile/node_modules ] || [ mobile/package-lock.json -nt mobile/node_modules/.package-lock.json ]; then
   echo "Installing the phone app's packages (first time only)"
@@ -29,7 +26,7 @@ if ! (cd mobile && npx expo whoami) >/dev/null 2>&1; then
   read -r -p "Press Enter to sign in here, or type s and Enter to skip (Android doesn't need it): " answer || answer=s
   if [ "$answer" != "s" ]; then (cd mobile && npx expo login) || exit 1; fi
 fi
-CUTDOWN_PHONE=1 .venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --log-level warning &
+CUTDOWN_PHONE=1 CUTDOWN_PORT="$PORT" .venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --log-level warning &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null' EXIT
 trap 'exit 130' INT TERM
@@ -41,7 +38,8 @@ for _ in $(seq 30); do
   sleep 1
 done
 echo
-echo "  Phone code: $CODE   (also shown at http://localhost:$PORT)"
+echo "  Code for your own phone: $CODE"
+echo "  Family: open http://localhost:$PORT on this computer for their QR code and code."
 echo "  Scan the QR code below with your phone. Keep this window open. Ctrl+C stops everything."
 echo
 cd mobile && EXPO_PUBLIC_CUTDOWN_PORT="$PORT" npx expo start --lan

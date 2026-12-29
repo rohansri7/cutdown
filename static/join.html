@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join Cutdown</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><span class="brand">Cut<s>down</s></span></header>
+<form id="join">
+  <h1>Edit your talking videos</h1>
+  <p class="hint">Cutdown removes pauses, “um”s and mistakes, then adds captions. The computer you’re connecting to does the work.</p>
+  <label for="name">Your name</label>
+  <input id="name" autocomplete="given-name" maxlength="40" required autofocus>
+  <label for="code" id="codeLabel">Code from the computer</label>
+  <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" title="6 digits" required>
+  <p id="error" class="error" role="alert"></p>
+  <button class="primary big">Start</button>
+  <p class="hint">Whoever runs this computer can see the videos you add.</p>
+</form>
+<script src="join.js"></script>
+</body>
+</html>

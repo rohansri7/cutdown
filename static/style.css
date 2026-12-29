@@ -26,7 +26,11 @@ input{accent-color:var(--ink)}progress{width:100%;accent-color:var(--red);height
 #projects li a{flex:1;min-width:0;color:inherit;font-weight:600;text-decoration:none;overflow:hidden;text-overflow:ellipsis}#projects li a:hover{text-decoration:underline}
 #projects li span{color:var(--soft);font-variant-numeric:tabular-nums}
 
-#pair{margin-top:36px}#pair b{color:var(--ink);font-size:20px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+#invite{margin-top:44px;border-top:1px solid var(--line);padding-top:24px}.invite{display:flex;gap:24px;align-items:flex-start}.invite p{margin:0 0 12px;max-width:52ch}
+#qr svg{display:block;border-radius:10px}.code{color:var(--ink);font-size:20px;letter-spacing:.08em;font-variant-numeric:tabular-nums}#guestLink{user-select:all;overflow-wrap:anywhere}
+#guests{list-style:none;padding:0;margin:0}#guests li{display:flex;align-items:center;gap:10px;padding:4px 0}
+#join{width:min(420px,100% - 40px);margin:9vh auto;display:grid;gap:12px}#join input{font:inherit;font-size:18px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);width:100%}
+@media(max-width:600px){.invite{flex-direction:column}}
 #busy{width:min(440px,100% - 40px);margin:18vh auto}
 #record{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:24px;padding:10px 20px 30px;width:min(1200px,100%);margin:0 auto}
 .stage{position:relative;background:#0c100e;border-radius:12px;overflow:hidden;aspect-ratio:16/10}.stage video{width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}

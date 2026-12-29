@@ -2,3 +2,4 @@ fastapi>=0.115
 uvicorn>=0.30
 sherpa-onnx>=1.12
 numpy>=2
+segno>=1.6

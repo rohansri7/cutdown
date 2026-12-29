@@ -27,11 +27,19 @@
       <button id="rec" class="big">Record one</button>
       <span class="hint">or drop up to 10 files here</span>
       <input id="file" type="file" accept="video/*,.mkv" multiple hidden>
+      <input id="camera" type="file" accept="video/*" capture="user" hidden>
     </div>
     <p id="uploadError" class="error" role="alert"></p>
   </section>
   <section id="projects"></section>
-  <p id="pair" class="hint" hidden></p>
+  <section id="invite" hidden>
+    <h2>Let family try it</h2>
+    <div class="invite"><div id="qr"></div>
+      <div><p>On the same Wi-Fi, they scan this with their phone’s camera and type their name. Nothing to install. Each person sees only their own videos; you see everyone’s here.</p>
+        <p>Can’t scan? Open <b id="guestLink"></b> and enter <b id="guestCode" class="code"></b></p>
+        <ul id="guests"></ul></div></div>
+    <p class="hint">For your own phone app, use the code <b id="ownCode" class="code"></b>. It opens every project, so keep it to yourself.</p>
+  </section>
 </main>
 
 <main id="record" hidden>
@@ -95,9 +103,9 @@
 </main>
 
 <div id="pop" role="dialog" aria-label="Edit words" hidden>
-  <button id="popCut"></button><button id="popEdit">Fix text</button><button id="popPlay">Play from here</button>
+  <button id="popCut"></button><button id="popMore" hidden>Select to…</button><button id="popEdit">Fix text</button><button id="popPlay">Play from here</button>
 </div>
-<dialog id="exp"><h2 id="expTitle"></h2><progress id="expBar" max="1"></progress><p id="expNote"></p>
+<dialog id="exp"><h2 id="expTitle"></h2><progress id="expBar" max="1"></progress><p id="expNote"></p><p id="expHow" class="hint" hidden></p>
   <div class="row"><a id="expGet" class="button primary" hidden>Download</a><button id="expClose">Close</button></div></dialog>
 <script type="module" src="app.js"></script>
 </body>

@@ -4,6 +4,7 @@ const time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2
 async function api(path, opt) {
   const r = await fetch('/api/projects' + path, opt);
   const body = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.href = '/join'; throw new Error('Not connected.'); }
   if (!r.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'The server refused that request.');
   return body;
 }
@@ -29,8 +30,15 @@ async function route() {
 addEventListener('hashchange', route);
 async function showCode() {
   const r = await fetch('/api/pair').then(r => r.json()).catch(() => ({}));
-  $('pair').hidden = !r.code;
-  if (r.code) $('pair').replaceChildren('To connect your phone, enter this code in the phone app: ', el('b', { textContent: r.code }));
+  $('invite').hidden = !r.code;
+  if (!r.code) return;
+  $('ownCode').textContent = r.code; $('guestCode').textContent = r.guest_code;
+  $('guestLink').textContent = r.link ?? 'this computer’s Wi-Fi address (connect to Wi-Fi, then reload)';
+  $('qr').innerHTML = r.qr ?? ''; // SVG made by our own server
+  $('guests').replaceChildren(...r.guests.map(g => el('li', {}, el('span', { textContent: g.name }), el('button', { textContent: 'Remove', ariaLabel: `Remove ${g.name}`, onclick: async () => {
+    if (!confirm(`Disconnect ${g.name}? Their videos stay on this computer, but they’ll need the code to come back, and will start with an empty list.`)) return;
+    await fetch('/api/guests/' + g.id, { method: 'DELETE' }); showCode();
+  } }))));
 }
 
 async function listProjects() {
@@ -40,7 +48,7 @@ async function listProjects() {
   const ul = el('ul');
   for (const p of list) {
     const state = p.status === 'ready' ? time(p.duration) : p.status === 'failed' ? 'Failed' : `${p.live?.step ?? 'Waiting'} ${Math.round((p.live?.progress ?? 0) * 100)}%`;
-    ul.append(el('li', {}, el('a', { href: '#' + p.id, textContent: p.name }), el('span', { textContent: state }),
+    ul.append(el('li', {}, el('a', { href: '#' + p.id, textContent: p.name }), ...(p.by ? [el('span', { textContent: p.by })] : []), el('span', { textContent: state }),
       el('button', { textContent: 'Delete', ariaLabel: `Delete ${p.name}`, onclick: async () => {
         if (!confirm(`Delete “${p.name}”? This removes the video and its edits from this app.`)) return;
         try { await api('/' + p.id, { method: 'DELETE' }); } catch (e) { alert(e.message); }
@@ -80,7 +88,9 @@ async function upload(files) { // [[file, name]]
 function goHome() { location.hash = ''; }
 const named = list => [...list].map(f => [f, f.name]);
 $('pick').onclick = () => $('file').click();
-$('rec').onclick = () => location.hash = 'record';
+// browsers only allow in-page recording on secure pages, so over Wi-Fi use the phone's own camera
+$('rec').onclick = () => navigator.mediaDevices ? location.hash = 'record' : $('camera').click();
+$('camera').onchange = e => { const [f] = e.target.files; e.target.value = ''; if (f) upload([[f, `Recording ${new Date().toLocaleString('sv').replace(/:/g, '.')}.${f.name.split('.').pop() || 'mp4'}`]]); };
 $('file').onchange = e => { const f = named(e.target.files); e.target.value = ''; upload(f); };
 $('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('over'); };
 $('drop').ondragleave = () => $('drop').classList.remove('over');
@@ -207,8 +217,10 @@ function render() {
   renderHighlights(); syncForm(); layout(); drawLine(); tick();
 }
 
-function hidePop() { $('pop').hidden = true; sel = null; spans.forEach(s => s.classList.remove('sel')); }
+let extending = false;
+function hidePop() { $('pop').hidden = true; extending = false; sel = null; spans.forEach(s => s.classList.remove('sel')); }
 function openPop(a, b) {
+  extending = false; $('popMore').textContent = 'Select to…'; $('popMore').hidden = !matchMedia('(pointer: coarse)').matches;
   sel = [a, b]; spans.forEach((s, i) => s.classList.toggle('sel', i >= a && i <= b));
   const allCut = plan.cut.slice(a, b + 1).every(Boolean);
   const ext = outside(a) || outside(b);
@@ -228,7 +240,7 @@ $('words').addEventListener('pointerup', e => setTimeout(() => {
   }
   const w = e.target.closest('.w'); if (!w) return hidePop();
   const i = +w.dataset.i;
-  if (e.shiftKey && sel) return openPop(Math.min(sel[0], i), Math.max(sel[1], i));
+  if ((e.shiftKey || extending) && sel) return openPop(Math.min(sel[0], i), Math.max(sel[1], i));
   openPop(i, i); if (video.paused) video.currentTime = P.words[i].start + .001;
 }));
 $('paper').addEventListener('scroll', hidePop);
@@ -242,6 +254,7 @@ function setCut(on) {
   change(() => { for (let i = a; i <= b; i++) S.manual[i] = on; }); hidePop();
 }
 $('popCut').onclick = () => setCut(!!$('popCut').dataset.cut);
+$('popMore').onclick = () => { extending = true; $('popMore').textContent = 'Now tap the last word'; };
 $('popPlay').onclick = () => { const i = sel[0]; hidePop(); if (plan.cut[i]) $('orig').checked = true; video.currentTime = P.words[i].start + .001; video.play(); };
 $('popEdit').onclick = () => {
   const i = sel[0], s = spans[i], before = s.textContent; hidePop();
@@ -391,14 +404,17 @@ $('export').onclick = async () => {
   if (dirty) return;
   try { await api(`/${P.id}/export`, { method: 'POST' }); watchExport(); } catch (e) { $('saved').textContent = e.message; }
 };
+const howToSave = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  ? 'To put it in Photos: when it has downloaded, open it from Safari’s downloads, tap Share, then Save Video.'
+  : /Android/.test(navigator.userAgent) ? 'It goes to your Downloads, and usually shows up in your gallery too.' : '';
 async function watchExport() {
   const id = P?.id; if (!id) return;
   if (!$('exp').open) $('exp').showModal();
   let p; try { p = await api('/' + id); } catch { p = null; }
   if (P?.id !== id || !$('exp').open) return;
   const st = p?.export.status;
-  $('expGet').hidden = st !== 'done'; $('expBar').hidden = st === 'done' || st === 'failed';
-  if (st === 'done') { $('expTitle').textContent = 'Your video is ready'; $('expNote').textContent = `${time(plan.duration)} long, MP4.`; $('expGet').href = `/api/projects/${id}/export.mp4`; }
+  $('expGet').hidden = st !== 'done'; $('expHow').hidden = st !== 'done' || !howToSave; $('expBar').hidden = st === 'done' || st === 'failed';
+  if (st === 'done') { $('expTitle').textContent = 'Your video is ready'; $('expNote').textContent = `${time(plan.duration)} long, MP4.`; $('expGet').href = `/api/projects/${id}/export.mp4`; $('expHow').textContent = howToSave; }
   else if (st === 'failed') { $('expTitle').textContent = 'Export failed'; $('expNote').textContent = p.export.error; }
   else { $('expTitle').textContent = p?.live?.step ?? 'Exporting'; $('expBar').value = p?.live?.progress ?? 0; $('expNote').textContent = 'You can close this. The export keeps going.'; setTimeout(watchExport, 600); }
 }
