@@ -5,7 +5,7 @@ Everything runs on your own computer: no accounts, no API keys, and no video lea
 
 ## Run it
 
-Needs Python 3.10+ and ffmpeg built with libass (Mac: `brew install ffmpeg-full`, then follow its PATH note; Ubuntu: `sudo apt install ffmpeg`).
+Needs Python 3.10+ and ffmpeg built with libass (Mac: `brew install python ffmpeg-full`; Ubuntu: `sudo apt install ffmpeg`).
 
     ./setup.sh   # once; downloads a ~480 MB speech model
     ./run.sh     # then open http://localhost:8000
