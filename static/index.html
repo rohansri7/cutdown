@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cutdown</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%2317211d'/><path d='M3 8h10' stroke='%23ff5a43' stroke-width='2.5'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#">Cut<s>down</s></a>
+  <span id="title"></span>
+  <span id="saved" role="status"></span>
+  <div id="actions" hidden>
+    <button id="undo" disabled>Undo</button>
+    <button id="export" class="primary">Export video</button>
+  </div>
+</header>
+
+<main id="home" hidden>
+  <section class="intro">
+    <h1>Talk to the camera. Skip the editing.</h1>
+    <p>Add a talking video. Cutdown removes the pauses, the “um”s and the takes you started over, then adds captions.</p>
+    <div id="drop">
+      <button id="pick" class="primary big">Choose videos</button>
+      <button id="rec" class="big">Record one</button>
+      <span class="hint">or drop up to 10 files here</span>
+      <input id="file" type="file" accept="video/*,.mkv" multiple hidden>
+    </div>
+    <p id="uploadError" class="error" role="alert"></p>
+  </section>
+  <section id="projects"></section>
+</main>
+
+<main id="record" hidden>
+  <div class="stage"><video id="cam" autoplay muted playsinline></video><div id="prompt"></div></div>
+  <div class="recside">
+    <label for="script">Script (optional)</label>
+    <textarea id="script" rows="7" placeholder="Paste your script to read it over the camera view."></textarea>
+    <label class="row">Scroll speed <input id="speed" type="range" min="0" max="100" value="35"></label>
+    <p id="camError" class="error" role="alert"></p>
+    <div class="row"><button id="recGo" class="primary big">Start recording</button><button id="recBack" class="big">Cancel</button></div>
+    <p class="hint">Made a mistake? Pause, say the line again and keep going. The first try gets cut.</p>
+  </div>
+</main>
+
+<main id="busy" hidden>
+  <h2 id="busyStep"></h2><progress id="busyBar" max="1"></progress>
+  <p id="busyNote" class="hint"></p><a class="button" href="#">Back to projects</a>
+</main>
+
+<main id="editor" hidden>
+  <section id="paper">
+    <div id="stats"></div>
+    <div id="words" lang="en"></div>
+  </section>
+  <aside>
+    <div id="screen"><video id="vid" playsinline preload="auto"></video><div id="cap"></div></div>
+    <div id="transport">
+      <button id="play">Play</button><span id="clock"></span>
+      <label class="check"><input id="orig" type="checkbox"> Play original</label>
+    </div>
+    <form id="settings">
+      <fieldset><legend>Remove</legend>
+        <label class="check"><input type="checkbox" name="pauses"> Pauses <output id="nPause"></output></label>
+        <label class="row sub">Longer than <input type="range" name="max_pause" min="0.2" max="1.5" step="0.1"><output id="vPause"></output></label>
+        <label class="check"><input type="checkbox" name="fillers"> Filler words <output id="nFiller"></output></label>
+        <label class="check"><input type="checkbox" name="retakes"> Retakes and stumbles <output id="nRetake"></output></label>
+        <label class="check"><input type="checkbox" name="soft"> “You know”, “like”, “I mean” <output id="nSoft"></output></label>
+      </fieldset>
+      <fieldset><legend>Captions</legend>
+        <div class="seg" id="capStyle"></div>
+        <label class="row">Height <input type="range" name="caption_y" min="0.08" max="0.92" step="0.01"></label>
+        <label class="row">Highlight <input type="color" name="accent"></label>
+      </fieldset>
+      <fieldset><legend>Frame</legend>
+        <div class="seg" id="aspect"></div>
+        <label class="row" id="focusRow">Crop position <input type="range" name="focus" min="0" max="1" step="0.01"></label>
+        <label class="row" id="sizeRow">Export size <select name="size"><option value="1080">1080p</option><option value="4k">Up to 4K (slower)</option></select></label>
+        <label class="check"><input type="checkbox" name="punch"> Zoom in on every other cut</label>
+        <label class="check"><input type="checkbox" name="level"> Even out the volume</label>
+      </fieldset>
+    </form>
+  </aside>
+  <footer><canvas id="line" aria-label="Timeline. Click to move the playhead."></canvas></footer>
+</main>
+
+<div id="pop" role="dialog" aria-label="Edit words" hidden>
+  <button id="popCut"></button><button id="popEdit">Fix text</button><button id="popPlay">Play from here</button>
+</div>
+<dialog id="exp"><h2 id="expTitle"></h2><progress id="expBar" max="1"></progress><p id="expNote"></p>
+  <div class="row"><a id="expGet" class="button primary" hidden>Download</a><button id="expClose">Close</button></div></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
