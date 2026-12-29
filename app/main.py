@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from . import engine, highlights, media
+from . import engine, highlights, media, phone
 
 DATA = Path(os.environ.get("CUTDOWN_DATA", media.ROOT / "data"))
 MAX_BYTES = int(float(os.environ.get("CUTDOWN_MAX_GB", 8)) * 1e9)
@@ -39,7 +39,9 @@ async def lifespan(_):
     jobs.shutdown(wait=False, cancel_futures=True)
 
 
-app = FastAPI(title="Cutdown", lifespan=lifespan)
+app = FastAPI(title="Cutdown", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.middleware("http")(phone.guard(DATA))
+app.include_router(phone.add_routes(DATA))
 
 
 def folder(pid):

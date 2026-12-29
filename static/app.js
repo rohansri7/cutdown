@@ -24,9 +24,14 @@ async function route() {
   const id = location.hash.slice(1);
   if (id === 'record') return openRecorder();
   if (id) return openProject(id);
-  show('home'); listProjects();
+  show('home'); listProjects(); showCode();
 }
 addEventListener('hashchange', route);
+async function showCode() {
+  const r = await fetch('/api/pair').then(r => r.json()).catch(() => ({}));
+  $('pair').hidden = !r.code;
+  if (r.code) $('pair').replaceChildren('To connect your phone, enter this code in the phone app: ', el('b', { textContent: r.code }));
+}
 
 async function listProjects() {
   let list;

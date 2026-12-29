@@ -26,6 +26,7 @@ input{accent-color:var(--ink)}progress{width:100%;accent-color:var(--red);height
 #projects li a{flex:1;min-width:0;color:inherit;font-weight:600;text-decoration:none;overflow:hidden;text-overflow:ellipsis}#projects li a:hover{text-decoration:underline}
 #projects li span{color:var(--soft);font-variant-numeric:tabular-nums}
 
+#pair{margin-top:36px}#pair b{color:var(--ink);font-size:20px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
 #busy{width:min(440px,100% - 40px);margin:18vh auto}
 #record{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:24px;padding:10px 20px 30px;width:min(1200px,100%);margin:0 auto}
 .stage{position:relative;background:#0c100e;border-radius:12px;overflow:hidden;aspect-ratio:16/10}.stage video{width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}

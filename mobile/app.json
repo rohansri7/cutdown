@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Cutdown",
+    "slug": "cutdown",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "platforms": ["ios", "android", "web"],
+    "ios": { "supportsTablet": true },
+    "android": { "adaptiveIcon": { "backgroundColor": "#17211d", "foregroundImage": "./assets/icon-foreground.png" } },
+    "plugins": [
+      ["expo-image-picker", {
+        "photosPermission": "Cutdown needs your videos so you can pick one to edit.",
+        "cameraPermission": "Cutdown uses the camera to record videos.",
+        "microphonePermission": "Cutdown uses the microphone to record your voice."
+      }],
+      ["expo-media-library", { "savePhotosPermission": "Cutdown saves finished videos to your photo library." }],
+      "expo-secure-store",
+      "expo-video",
+      "expo-font"
+    ]
+  }
+}

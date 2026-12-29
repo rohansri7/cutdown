@@ -10,6 +10,20 @@ Needs Python 3.10+ and ffmpeg built with libass (Mac: `brew install python ffmpe
     ./setup.sh   # once; downloads a ~480 MB speech model
     ./run.sh     # then open http://localhost:8000
 
+## On your phone (iPhone or Android)
+
+Needs Node 22.13+, 24.3+ or 26+ (Mac: `brew install node`) and the free Expo Go app on the phone. The phone and computer must be on the same Wi-Fi.
+
+    bash phone.sh   # instead of run.sh; also serves http://localhost:8000
+
+1. On an iPhone, sign in to Expo Go with the same free Expo account you use when `phone.sh` asks. Android doesn't need this.
+2. Scan the QR code: with the Camera app on iPhone, or from inside Expo Go on Android.
+3. Allow local network access if asked, then enter the 6-digit code shown on the computer. You only do this once.
+
+The phone app is in `mobile/` (Expo, TypeScript). Your computer still does the editing. In phone mode the server listens on
+your network, and every request from another device needs the pairing token. Traffic is not encrypted, so use it on Wi-Fi you trust.
+To unpair all phones, delete `data/phone-token` and restart.
+
 ## How it works
 
 1. `app/media.py` transcribes the audio with NVIDIA Parakeet (through sherpa-onnx, on CPU) and makes a small preview copy.
@@ -29,10 +43,11 @@ Your originals, edits and exports are in `data/`, one folder per project.
 
 - English only with the default model.
 - One video is processed at a time.
-- There is no login. It listens on this computer only; don't expose it to the internet as it is.
+- There are no user accounts, so don't expose it to the internet. `run.sh` listens on this computer only.
 
 ## Tests
 
-    .venv/bin/pip install pytest && .venv/bin/python -m pytest
+    .venv/bin/pip install pytest httpx && .venv/bin/python -m pytest
+    cd mobile && npm test && npm run typecheck
 
 Fonts: Poppins and Instrument Sans, SIL Open Font License (`static/fonts`). Speech model: NVIDIA Parakeet TDT 0.6B v2, CC-BY-4.0.
