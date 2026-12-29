@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from . import engine, media
+from . import engine, highlights, media
 
 DATA = Path(os.environ.get("CUTDOWN_DATA", media.ROOT / "data"))
 MAX_BYTES = int(float(os.environ.get("CUTDOWN_MAX_GB", 8)) * 1e9)
@@ -116,7 +116,7 @@ def fail(pid, e, where):
 
 
 def plan_for(p):
-    return engine.plan(p["words"], p["settings"], p["duration"], p["info"]["fps"], p["kept_gaps"])
+    return engine.plan(p["words"], p["settings"], p["duration"], p["info"]["fps"], p["kept_gaps"], p.get("clip"))
 
 
 def public(p):
@@ -196,6 +196,7 @@ class Edit(BaseModel):
     manual: dict[int, bool]  # word index -> cut?
     text: dict[int, str]  # word index -> corrected text
     kept_gaps: list[int]
+    clip: tuple[int, int] | None = None  # first and last word of the chosen highlight
 
 
 @app.put("/api/projects/{pid}")
@@ -204,15 +205,28 @@ def edit(pid: str, e: Edit):
         p = load(pid)
         if p["status"] != "ready":
             raise HTTPException(409, "This project isn't ready yet.")
+        if e.clip and not 0 <= e.clip[0] <= e.clip[1] < len(p["words"]):
+            raise HTTPException(422, "That highlight is outside the video.")
         for i, w in enumerate(p["words"]):
             w["manual"] = e.manual.get(i)
             t = " ".join(e.text.get(i, "").split())[:60]
             if t and t != w["text"]:
                 w.setdefault("heard", w["text"])
                 w["text"] = t
-        p["settings"], p["kept_gaps"] = e.settings.model_dump(), e.kept_gaps
+        p["settings"], p["kept_gaps"], p["clip"] = e.settings.model_dump(), e.kept_gaps, e.clip
         save(p)
     return plan_for(p)
+
+
+@app.get("/api/projects/{pid}/highlights")
+def find_highlights(pid: str, longest: Literal["30", "60", "90"] = "60"):
+    p = load(pid)
+    if p["status"] != "ready":
+        raise HTTPException(409, "This project isn't ready yet.")
+    whole = engine.plan(p["words"], p["settings"], p["duration"], p["info"]["fps"], p["kept_gaps"])
+    if whole["duration"] <= int(longest):
+        return {"short": True, "found": []}
+    return {"short": False, "found": highlights.find(p["words"], whole["cut"], p["peaks"], p["duration"], int(longest))}
 
 
 @app.post("/api/projects/{pid}/export")
@@ -230,7 +244,7 @@ def start_export(pid: str):
         try:
             d = folder(pid)
             media.export(source(pid), p["info"], plan_for(p), p["settings"], d, d / "export.mp4", step(pid, "Exporting"))
-            update(pid, export={"status": "done", "at": time.time()})
+            update(pid, export={"status": "done", "at": time.time(), "clip": bool(p.get("clip"))})
         except Exception as err:
             fail(pid, err, "export")
         finally:
@@ -249,7 +263,7 @@ def download(pid: str):
     f = folder(pid) / "export.mp4"
     if not f.exists():
         raise HTTPException(404, "Nothing has been exported yet.")
-    return FileResponse(f, filename=load(pid)["name"] + " - cut.mp4", headers={"Cache-Control": "no-store"})
+    return FileResponse(f, filename=load(pid)["name"] + (" - highlight.mp4" if load(pid)["export"].get("clip") else " - cut.mp4"), headers={"Cache-Control": "no-store"})
 
 
 app.mount("/", StaticFiles(directory=media.ROOT / "static", html=True))

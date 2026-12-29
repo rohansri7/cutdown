@@ -117,7 +117,7 @@ $('recGo').onclick = () => {
 };
 
 // ---------- editor state ----------
-let P = null, S, plan, history = [], dirty = false, timer, saving = Promise.resolve();
+let P = null, S, plan, found = [], history = [], dirty = false, timer, saving = Promise.resolve();
 const video = $('vid');
 
 async function openProject(id) {
@@ -135,7 +135,8 @@ async function openProject(id) {
   }
   $('busyBar').hidden = false;
   P = p; plan = p.plan; history = []; dirty = false; $('undo').disabled = true;
-  S = { settings: p.settings, manual: {}, text: {}, kept_gaps: p.kept_gaps };
+  S = { settings: p.settings, manual: {}, text: {}, kept_gaps: p.kept_gaps, clip: p.clip ?? null };
+  found = []; $('hlNote').hidden = true;
   p.words.forEach((w, i) => { if (w.manual != null) S.manual[i] = w.manual; });
   show('editor'); $('title').textContent = p.name; $('orig').checked = false;
   video.src = `/api/projects/${id}/proxy.mp4`;
@@ -182,9 +183,10 @@ function buildWords() {
   spans.forEach(s => out.push(s, ' ', el('span', { className: 'slot' })));
   $('words').replaceChildren(...out); hidePop();
 }
+const outside = i => !!S.clip && (i < S.clip[0] || i > S.clip[1]);
 function render() {
   const why = { filler: 'Filler word', soft: 'Filler phrase', retake: 'Said again later' };
-  spans.forEach((s, i) => { s.classList.toggle('cut', plan.cut[i]); s.title = plan.cut[i] ? (S.manual[i] ? 'You cut this' : why[P.words[i].auto] ?? '') : ''; });
+  spans.forEach((s, i) => { const out = outside(i); s.classList.toggle('out', out); s.classList.toggle('cut', plan.cut[i] && !out); s.title = out ? 'Not in this highlight' : plan.cut[i] ? (S.manual[i] ? 'You cut this' : why[P.words[i].auto] ?? '') : ''; });
   const slots = $('words').querySelectorAll('.slot'); slots.forEach(s => s.replaceChildren());
   for (const g of plan.gaps) {
     if (!S.settings.pauses) break;
@@ -195,16 +197,17 @@ function render() {
   $('nPause').value = plan.gaps.length || ''; $('nFiller').value = n('filler') || ''; $('nSoft').value = n('soft') || '';
   $('nRetake').value = n('retake') ? n('retake') + ' words' : '';
   const saved = P.duration - plan.duration;
-  $('stats').replaceChildren(el('b', { textContent: time(P.duration) }), ' is now ', el('b', { textContent: time(plan.duration) }), saved >= 1 ? `, ${Math.round(saved / P.duration * 100)}% shorter. ` : '. ', 'Click a word to cut it or bring it back.');
+  $('stats').replaceChildren(el('b', { textContent: time(P.duration) }), S.clip ? ' video, highlight is ' : ' is now ', el('b', { textContent: time(plan.duration) }), saved >= 1 && !S.clip ? `, ${Math.round(saved / P.duration * 100)}% shorter. ` : '. ', 'Click a word to cut it or bring it back.');
   $('export').disabled = !plan.segments.length;
-  syncForm(); layout(); drawLine(); tick();
+  renderHighlights(); syncForm(); layout(); drawLine(); tick();
 }
 
 function hidePop() { $('pop').hidden = true; sel = null; spans.forEach(s => s.classList.remove('sel')); }
 function openPop(a, b) {
   sel = [a, b]; spans.forEach((s, i) => s.classList.toggle('sel', i >= a && i <= b));
   const allCut = plan.cut.slice(a, b + 1).every(Boolean);
-  $('popCut').textContent = allCut ? 'Bring back' : 'Cut'; $('popCut').dataset.cut = allCut ? '' : '1'; $('popEdit').hidden = a !== b;
+  const ext = outside(a) || outside(b);
+  $('popCut').textContent = ext ? 'Extend highlight to here' : allCut ? 'Bring back' : 'Cut'; $('popCut').dataset.cut = allCut || ext ? '' : '1'; $('popEdit').hidden = a !== b;
   const pop = $('pop'); pop.hidden = false;
   const r = spans[a].getBoundingClientRect(), box = pop.getBoundingClientRect();
   pop.style.left = Math.max(8, Math.min(r.left, innerWidth - box.width - 8)) + 'px';
@@ -227,6 +230,10 @@ $('paper').addEventListener('scroll', hidePop);
 addEventListener('pointerdown', e => { if (!e.target.closest('#pop,#words')) hidePop(); });
 function setCut(on) {
   if (!sel) return; const [a, b] = sel;
+  if (outside(a) || outside(b)) {
+    if (!on) change(() => S.clip = [Math.min(a, S.clip[0]), Math.max(b, S.clip[1])]);
+    return hidePop();
+  }
   change(() => { for (let i = a; i <= b; i++) S.manual[i] = on; }); hidePop();
 }
 $('popCut').onclick = () => setCut(!!$('popCut').dataset.cut);
@@ -248,6 +255,31 @@ addEventListener('keydown', e => {
   else if ((e.key === 'Backspace' || e.key === 'Delete') && sel) { e.preventDefault(); setCut(true); }
   else if (e.key === ' ' && !/BUTTON|INPUT|A/.test(e.target.tagName)) { e.preventDefault(); toggle(); }
 });
+
+// ---------- highlights ----------
+async function setClip(clip) {
+  video.pause(); change(() => S.clip = clip); await flush();
+  if (!P || dirty || !plan.segments[0]) return;
+  $('orig').checked = false; video.currentTime = plan.segments[0][0] + .001;
+  if (clip) { spans[clip[0]].scrollIntoView({ block: innerWidth > 860 ? 'center' : 'nearest' }); video.play().catch(() => {}); }
+}
+function renderHighlights() {
+  $('hlWhole').hidden = !S.clip;
+  $('hlList').replaceChildren(...found.map(h => {
+    const b = el('button', { type: 'button', ariaPressed: String(!!S.clip && S.clip[0] <= h.first && S.clip[1] >= h.last), onclick: () => setClip([h.first, h.last]) },
+      el('span', { textContent: h.title }), el('time', { textContent: time(h.duration) }), el('small', { textContent: h.why.join(', ') }));
+    return el('li', {}, b);
+  }));
+}
+$('hlFind').onclick = async () => {
+  const p = P, longest = $('hlLen').value; await flush();
+  let r; try { r = await api(`/${p.id}/highlights?longest=${longest}`); } catch (e) { r = { error: e.message, found: [] }; }
+  if (P !== p) return;
+  found = r.found; $('hlNote').hidden = found.length > 0;
+  $('hlNote').textContent = r.error ?? (r.short ? `The edited video is already under ${longest} seconds.` : 'No clear highlights. Try a longer length.');
+  renderHighlights();
+};
+$('hlWhole').onclick = () => setClip(null);
 
 // ---------- settings ----------
 const form = $('settings');

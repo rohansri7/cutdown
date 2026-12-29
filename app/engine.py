@@ -193,11 +193,14 @@ def is_cut(w, s):
     return bool(w["auto"]) and s[{"filler": "fillers", "soft": "soft", "retake": "retakes"}[w["auto"]]]
 
 
-def plan(words, settings, duration, fps, kept_gaps=()):
-    """-> {segments: [[src_start, src_end]...], gaps, captions, duration}. Segments sit on the frame grid."""
+def plan(words, settings, duration, fps, kept_gaps=(), clip=None):
+    """-> {segments: [[src_start, src_end]...], gaps, captions, duration}. Segments sit on the frame grid.
+
+    clip = [first, last] word index limits the edit to one highlight."""
     s = {**DEFAULTS, **settings}
     kept_gaps, n = set(kept_gaps), len(words)
-    cut = [is_cut(w, s) for w in words]
+    first, last_word = clip or (0, n - 1)
+    cut = [is_cut(w, s) or not first <= i <= last_word for i, w in enumerate(words)]
     trim, limit = s["pauses"], max(0.2, s["max_pause"])
     pad_in, pad_out = (0.08, 0.15) if trim else (1e9, 1e9)
     gaps, raw, cur, prev = [], [], None, None
@@ -215,7 +218,8 @@ def plan(words, settings, duration, fps, kept_gaps=()):
             t = gap(p, words[p]["end"], duration)
             cur[1] = min(duration, words[p]["end"] + (pad_out if t else 1e9))
         else:
-            cur[1] = min(words[p]["end"] + pad_out, words[p + 1]["start"])
+            out = 0.15 if clip and p == last_word else pad_out
+            cur[1] = min(words[p]["end"] + out, words[p + 1]["start"])
         raw.append(cur)
 
     for i in range(n):
@@ -235,7 +239,8 @@ def plan(words, settings, duration, fps, kept_gaps=()):
                 t = gap(-1, 0, w["start"])
                 cur = [max(0, w["start"] - pad_in) if t else 0, 0]
             else:
-                cur = [max(w["start"] - pad_in, words[i - 1]["end"]), 0]
+                lead = 0.08 if clip and i == first else pad_in
+                cur = [max(w["start"] - lead, words[i - 1]["end"]), 0]
         prev = i
     if prev is not None:
         close(prev)

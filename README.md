@@ -16,6 +16,9 @@ Needs Python 3.10+ and ffmpeg built with libass (Mac: `brew install ffmpeg-full`
 2. `app/engine.py` lines words up with real silence, marks fillers and retakes, and builds the list of segments to keep.
 3. The browser (`static/`) plays the preview, skipping the cuts. Export renders the same segment list from the original file.
 
+`app/highlights.py` suggests moments that work as short clips. It scores how each one opens, the delivery, how much
+detail it holds and whether it stands alone. These are rules, not AI judgement, so treat them as suggestions.
+
 Your originals, edits and exports are in `data/`, one folder per project.
 
 ## Settings (environment variables)
